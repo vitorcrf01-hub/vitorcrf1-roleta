@@ -1,5 +1,3 @@
-
-```javascript
 import express from "express";
 import dotenv from "dotenv";
 import fs from "node:fs/promises";
@@ -295,4 +293,3 @@ app.listen(PORT, () => {
     "Vitorcrf1 Roleta rodando em http://localhost:" + PORT
   );
 });
-```
