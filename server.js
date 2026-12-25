@@ -216,5 +216,5 @@ app.get("/roleta", (_req, res) => {
 await loadState();
 
 app.listen(PORT, () => {
-  console.log(`Vitorcrf1 Roleta rodando em http://localhost:${PORT}`);
+  console.log("Vitorcrf1 Roleta rodando em http://localhost:" + PORT);
 });
