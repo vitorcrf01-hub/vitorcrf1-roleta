@@ -1,3 +1,5 @@
+
+```html
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -95,13 +97,27 @@ button:disabled{opacity:.4;cursor:not-allowed}
  font-size:clamp(20px,4vw,29px);
  font-weight:900;
  min-height:40px;
- margin:18px 0 8px
+ margin:18px 0 8px;
+ overflow-wrap:anywhere
 }
 .count{
  text-align:center;
  font-size:35px;
  color:#fff;
  font-weight:900
+}
+.result-winner{
+ color:#f6d477;
+ font-size:clamp(21px,4vw,30px);
+ line-height:1.35;
+ text-shadow:0 0 15px #e3b54b55
+}
+.winner-nick{
+ display:block;
+ color:#fff;
+ font-size:clamp(23px,5vw,34px);
+ margin-top:5px;
+ overflow-wrap:anywhere
 }
 .list{
  display:grid;
@@ -184,8 +200,10 @@ button:disabled{opacity:.4;cursor:not-allowed}
     Aguardando participantes
    </div>
 
-   <div class="count" id="count">0</div>
-   <p class="muted">PARTICIPANTES</p>
+   <div id="countArea">
+    <div class="count" id="count">0</div>
+    <p class="muted">PARTICIPANTES</p>
+   </div>
   </div>
 
   <button id="spin" style="width:100%;font-size:21px;padding:19px">
@@ -234,6 +252,7 @@ let currentState=null;
 let spinning=false;
 let refreshing=false;
 let refreshTimer=null;
+let lastEliminatedMessage='';
 
 const canvas=$('wheel');
 const ctx=canvas.getContext('2d');
@@ -341,6 +360,28 @@ function drawWheel(participants){
  ctx.stroke();
 }
 
+function showWinner(winner){
+ if(!winner)return;
+
+ const nick=winner.nick||winner.name||'VENCEDOR';
+
+ $('countArea').classList.add('hidden');
+ $('result').classList.add('result-winner');
+ $('result').innerHTML=
+  '🏆 TEMOS UM VENCEDOR!<span class="winner-nick">'+
+  escapeHtml(nick)+'</span>';
+
+ $('winner').classList.remove('hidden');
+ $('winnerName').textContent=nick;
+ $('spin').disabled=true;
+}
+
+function showEliminated(nick){
+ $('countArea').classList.remove('hidden');
+ $('result').classList.remove('result-winner');
+ $('result').textContent='ELIMINADO: '+nick;
+}
+
 async function refresh(){
  if(refreshing || spinning)return;
 
@@ -361,12 +402,9 @@ async function refresh(){
    s.status==='finished'?'DISPUTA FINALIZADA':
    'RODADA EM ANDAMENTO';
 
-  // Total de participantes que entraram na rodada.
-  // Inclui quem ainda está na roleta e quem já foi eliminado.
   $('count').textContent=
    s.participants.length+s.eliminated.length;
 
-  // Lista somente quem ainda está concorrendo.
   $('people').innerHTML=
    s.participants.map((p,i)=>
     `<div class="person">
@@ -376,7 +414,6 @@ async function refresh(){
    ).join('')||
    '<p class="muted">Nenhum participante restante.</p>';
 
-  // Histórico de eliminados.
   $('out').innerHTML=
    s.eliminated.slice().reverse().map(p=>
     `<div class="person">
@@ -386,15 +423,20 @@ async function refresh(){
    ).join('')||
    '<p class="muted">Nenhuma eliminação.</p>';
 
-  $('winner').classList.toggle('hidden',!s.winner);
-
   if(s.winner){
-   $('winnerName').textContent=s.winner.nick;
-   $('result').textContent='TEMOS UM VENCEDOR!';
+   showWinner(s.winner);
   }else{
-   $('result').textContent=s.participants.length?
-    'Pronto para girar!':
-    'Aguardando participantes';
+   $('winner').classList.add('hidden');
+   $('countArea').classList.remove('hidden');
+   $('result').classList.remove('result-winner');
+
+   if(lastEliminatedMessage){
+    $('result').textContent=lastEliminatedMessage;
+   }else{
+    $('result').textContent=s.participants.length?
+     'Pronto para girar!':
+     'Aguardando participantes';
+   }
   }
 
   drawWheel(s.participants);
@@ -437,6 +479,7 @@ async function spinWheel(){
 
  spinning=true;
  $('spin').disabled=true;
+ $('result').classList.remove('result-winner');
  $('result').textContent='🎡 A ROLETA ESTÁ GIRANDO...';
  $('msg').textContent='Preparando o sorteio...';
 
@@ -457,8 +500,15 @@ async function spinWheel(){
    throw new Error(data.error||'Não foi possível realizar o sorteio.');
   }
 
+  const eliminated=data.eliminated||{};
+  const eliminatedNick=
+   data.eliminatedNick||
+   eliminated.nick||
+   eliminated.name||
+   'PARTICIPANTE';
+
   const index=participants.findIndex(
-   p=>p.id===data.eliminated.id
+   p=>p.id===eliminated.id
   );
 
   const selected=index>=0?index:0;
@@ -478,11 +528,13 @@ async function spinWheel(){
 
   await wait(5700);
 
-  $('result').textContent='❌ ELIMINADO: '+data.eliminated.nick;
+  lastEliminatedMessage='ELIMINADO: '+eliminatedNick;
+  showEliminated(eliminatedNick);
+
   $('msg').textContent='Rodada '+data.round+' concluída.';
 
   if(data.winner){
-   $('result').textContent='🏆 TEMOS UM VENCEDOR!';
+   showWinner(data.winner);
   }
 
   await wait(1800);
@@ -542,8 +594,12 @@ $('reset').onclick=async()=>{
    throw new Error(d.error||'Não foi possível resetar a rodada.');
   }
 
+  lastEliminatedMessage='';
   $('msg').textContent='Nova rodada iniciada!';
+  $('result').classList.remove('result-winner');
   $('result').textContent='Aguardando participantes';
+  $('countArea').classList.remove('hidden');
+  $('winner').classList.add('hidden');
 
   canvas.style.transition='none';
   canvas.style.transform='rotate(0deg)';
