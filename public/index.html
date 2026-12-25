@@ -1,12 +1,210 @@
+```html
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vitorcrf1 — Cadastro</title><link rel="stylesheet" href="/style.css"></head>
-<body><main class="wrap"><div class="brand">VITORCRF1</div><p class="sub">CADASTRO • DESAFIO DA ROLETA</p>
-<section class="panel"><h2>Inscreva-se</h2><p class="muted">Digite seu nick para participar da brincadeira. A participação é gratuita.</p><form id="form" class="row"><input id="nick" class="input" maxlength="24" minlength="2" placeholder="Seu nick" required><button class="btn">CONFIRMAR CADASTRO</button></form><p id="msg" class="status" role="status">Aguardando cadastro.</p></section>
-<section class="panel"><div class="row"><h2>Participantes inscritos</h2><div class="status" id="count">0 participantes</div></div><div id="people" class="list"></div><p class="muted">Acompanhe a disputa na <a href="/roleta">tela da roleta</a>.</p></section></main>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vitorcrf1</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ background:#080d19;
+ color:#f5f6fb;
+ font-family:system-ui;
+ text-align:center
+}
+
+header{padding:24px 12px 12px}
+
+h1{
+ color:#f6c453;
+ letter-spacing:2px;
+ font-size:clamp(28px,6vw,42px);
+ margin:0
+}
+
+p{color:#aab2c5}
+
+.card{
+ max-width:560px;
+ margin:28px auto;
+ padding:24px;
+ background:#141b2b;
+ border:1px solid #303b55;
+ border-radius:18px
+}
+
+.field{
+ display:grid;
+ grid-template-columns:90px 1fr;
+ align-items:center;
+ gap:12px;
+ margin:14px 0;
+ text-align:left
+}
+
+.field label{
+ font-weight:700;
+ color:#f6c453
+}
+
+.field input{width:100%}
+
+#successMessage{
+ display:none;
+ color:#35df83;
+ font-weight:800;
+ font-size:20px;
+ margin-bottom:12px
+}
+
+#successMessage.show{display:block}
+
+#errorMessage{
+ display:none;
+ color:#ff6b6b;
+ font-size:14px;
+ margin:10px 0
+}
+
+input,button{
+ padding:12px;
+ border-radius:10px;
+ border:0;
+ font-size:16px
+}
+
+input{
+ width:100%;
+ border:1px solid #3c4863;
+ background:#080e1b;
+ color:white
+}
+
+button{
+ background:#f6c453;
+ font-weight:800;
+ cursor:pointer
+}
+
+button:disabled{
+ opacity:.6;
+ cursor:wait
+}
+
+.small{
+ font-size:13px;
+ color:#9da8bd
+}
+
+@media(max-width:420px){
+ .card{
+  margin:10px;
+  padding:14px
+ }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Vitorcrf1</h1>
+<p>Preencha seu nick para participar da roleta.</p>
+</header>
+
+<section class="card">
+
+<div id="successMessage" role="status" aria-live="polite">
+✅ Sucesso
+</div>
+
+<div id="errorMessage" role="alert"></div>
+
+<h2>Cadastro</h2>
+
+<form id="join">
+
+<div class="field">
+<label for="name">Nick</label>
+<input
+ id="name"
+ maxlength="24"
+ minlength="2"
+ placeholder="Digite seu nick"
+ required
+>
+</div>
+
+<button type="submit" id="confirmButton">
+CONFIRMAR
+</button>
+
+</form>
+
+<p class="small">
+Cadastro gratuito para participar da roleta.
+</p>
+
+</section>
+
 <script>
-const $=s=>document.querySelector(s);
-async function refresh(){const r=await fetch('/api/state');const s=await r.json();$('#count').textContent=s.participants.length+' participantes';$('#people').innerHTML=s.participants.map(p=>`<div class="person">${escapeHtml(p.nick)}</div>`).join('')||'<p class="muted">Nenhum participante cadastrado ainda.</p>';$('#nick').disabled=s.status!=='registration';}
-function escapeHtml(v){return v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-$('#form').addEventListener('submit',async e=>{e.preventDefault();const nick=$('#nick').value.trim();const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nick})});const d=await r.json();$('#msg').textContent=r.ok?'✅ Cadastro realizado com sucesso!':(d.error||'Não foi possível cadastrar.');if(r.ok){$('#nick').value='';}refresh();});
-refresh();setInterval(refresh,4000);
-</script></body></html>
+const $=id=>document.getElementById(id);
+
+function showSuccess(){
+ $('successMessage').classList.add('show');
+ $('errorMessage').style.display='none';
+}
+
+function showError(message){
+ $('successMessage').classList.remove('show');
+ $('errorMessage').textContent=message;
+ $('errorMessage').style.display='block';
+}
+
+$('join').onsubmit=async e=>{
+ e.preventDefault();
+
+ const name=$('name').value.trim();
+ if(!name)return;
+
+ const button=$('confirmButton');
+
+ button.disabled=true;
+ button.textContent='AGUARDE...';
+
+ $('successMessage').classList.remove('show');
+ $('errorMessage').style.display='none';
+
+ try{
+  const r=await fetch('/api/register',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({nick:name})
+  });
+
+  const d=await r.json();
+
+  if(!r.ok){
+   showError(d.error||'Não foi possível realizar o cadastro.');
+   return;
+  }
+
+  $('name').value='';
+  showSuccess();
+
+ }catch{
+  showError('Não foi possível conectar. Tente novamente.');
+ }finally{
+  button.disabled=false;
+  button.textContent='CONFIRMAR';
+ }
+};
+</script>
+
+</body>
+</html>
+```
