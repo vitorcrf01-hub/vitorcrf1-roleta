@@ -207,7 +207,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 
  <div class="row" style="align-items:stretch">
   <section class="panel" style="min-width:250px">
-   <h2>Participantes na roleta</h2>
+   <h2>Participantes restantes</h2>
    <div id="people" class="list"></div>
   </section>
 
@@ -362,18 +362,22 @@ async function refresh(){
    s.status==='finished'?'DISPUTA FINALIZADA':
    'RODADA EM ANDAMENTO';
 
-  // Quantidade atual de participantes na roleta.
-  $('count').textContent=s.participants.length;
+  // Total de participantes que entraram na rodada.
+  // Inclui quem ainda está na roleta e quem já foi eliminado.
+  $('count').textContent=
+   s.participants.length+s.eliminated.length;
 
+  // Lista somente quem ainda está concorrendo.
   $('people').innerHTML=
    s.participants.map((p,i)=>
     `<div class="person">
-      <span class="person-number">JOGADOR REGISTRADO ${i+1}</span>
+      <span class="person-number">JOGADOR ${i+1}</span>
       <span class="person-nick">${escapeHtml(p.nick)}</span>
     </div>`
    ).join('')||
-   '<p class="muted">Nenhum participante.</p>';
+   '<p class="muted">Nenhum participante restante.</p>';
 
+  // Histórico de eliminados.
   $('out').innerHTML=
    s.eliminated.slice().reverse().map(p=>
     `<div class="person">
