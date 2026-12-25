@@ -1,4 +1,4 @@
-
+```html
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -38,7 +38,6 @@ button{
  color:#17120a;font-weight:900;font-size:15px;cursor:pointer
 }
 button:disabled{opacity:.4;cursor:not-allowed}
-.secondary{background:#263a59;color:white;border:1px solid #536987}
 .danger{background:#913746;color:white}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row>*{flex:1}
@@ -46,7 +45,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .muted{color:#aab8ce}
 .hidden{display:none!important}
 
-/* ROLETA */
 .wheel-box{
  display:flex;
  flex-direction:column;
@@ -144,7 +142,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div class="brand">VITORCRF1</div>
 <p class="sub">PAINEL ADMINISTRATIVO • ROLETA</p>
 
-<!-- LOGIN -->
 <section class="panel" id="login">
  <h2>Acesso administrativo</h2>
  <form id="loginForm">
@@ -156,7 +153,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
  <p id="loginMsg" class="status">Digite sua senha para entrar.</p>
 </section>
 
-<!-- PAINEL -->
 <div id="dashboard" class="hidden">
 
  <section class="panel">
@@ -186,23 +182,15 @@ button:disabled{opacity:.4;cursor:not-allowed}
   </button>
 
   <p class="status" id="msg">
-   Feche as inscrições para começar a disputa.
+   Pronto para começar.
   </p>
  </section>
 
  <section class="panel">
-  <h2>Gerenciar inscrições</h2>
-  <div class="row">
-   <button class="secondary" id="close">
-    FECHAR INSCRIÇÕES
-   </button>
-   <button class="secondary" id="open">
-    ABRIR INSCRIÇÕES
-   </button>
-   <button class="danger" id="reset">
-    RESETAR RODADA
-   </button>
-  </div>
+  <h2>Controle</h2>
+  <button class="danger" id="reset" style="width:100%">
+   RESETAR RODADA
+  </button>
  </section>
 
  <div class="row" style="align-items:stretch">
@@ -255,7 +243,6 @@ async function api(url,body={}){
  });
 }
 
-/* DESENHA OS NOMES NA ROLETA */
 function drawWheel(participants){
  const w=canvas.width;
  const h=canvas.height;
@@ -311,15 +298,13 @@ function drawWheel(participants){
   ctx.font='bold '+Math.max(12,Math.min(22,260/participants.length))+'px Arial';
 
   let name=p.nick;
-  const max=15;
-  if(name.length>max)name=name.substring(0,max-2)+'..';
+  if(name.length>15)name=name.substring(0,13)+'..';
 
   ctx.fillText(name,radius-24,0);
   ctx.restore();
  });
 }
 
-/* ATUALIZA PAINEL */
 async function refresh(){
  const r=await fetch('/api/state');
  const s=await r.json();
@@ -365,7 +350,6 @@ async function refresh(){
   !!s.winner;
 }
 
-/* ANIMAÇÃO */
 function wait(ms){
  return new Promise(resolve=>setTimeout(resolve,ms));
 }
@@ -374,11 +358,6 @@ async function spinWheel(){
  if(spinning || !currentState)return;
 
  const participants=[...currentState.participants];
-
- if(currentState.status==='registration'){
-  $('msg').textContent='Feche as inscrições antes de girar.';
-  return;
- }
 
  if(participants.length<=1){
   $('msg').textContent='São necessários pelo menos dois participantes.';
@@ -392,10 +371,20 @@ async function spinWheel(){
  spinning=true;
  $('spin').disabled=true;
  $('result').textContent='🎡 A ROLETA ESTÁ GIRANDO...';
- $('msg').textContent='Realizando sorteio aleatório no servidor...';
+ $('msg').textContent='Preparando o sorteio...';
 
  try{
-  // O servidor escolhe o participante eliminado.
+  // Fecha as inscrições automaticamente no primeiro giro.
+  if(currentState.status==='registration'){
+   const closeResponse=await api('/api/admin/registration',{open:false});
+   const closeData=await closeResponse.json();
+
+   if(!closeResponse.ok){
+    throw new Error(closeData.error||'Não foi possível fechar as inscrições.');
+   }
+  }
+
+  // O servidor escolhe aleatoriamente quem será eliminado.
   const response=await api('/api/admin/eliminate');
   const data=await response.json();
 
@@ -410,7 +399,6 @@ async function spinWheel(){
   const selected=index>=0?index:0;
   const step=(Math.PI*2)/participants.length;
 
-  // Centro da fatia selecionada.
   const target=2*Math.PI*7-(selected+0.5)*step;
   const degrees=target*180/Math.PI;
 
@@ -434,7 +422,6 @@ async function spinWheel(){
 
   await wait(1800);
 
-  // Reinicia a orientação visual para desenhar os nomes restantes.
   canvas.style.transition='none';
   canvas.style.transform='rotate(0deg)';
 
@@ -449,7 +436,6 @@ async function spinWheel(){
  }
 }
 
-/* LOGIN */
 $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();
 
@@ -474,28 +460,8 @@ $('loginForm').addEventListener('submit',async e=>{
  }
 });
 
-/* BOTÃO GIRAR */
 $('spin').addEventListener('click',spinWheel);
 
-/* FECHAR INSCRIÇÕES */
-$('close').onclick=async()=>{
- const r=await api('/api/admin/registration',{open:false});
- const d=await r.json();
-
- $('msg').textContent=d.error||'Inscrições fechadas!';
- await refresh();
-};
-
-/* ABRIR INSCRIÇÕES */
-$('open').onclick=async()=>{
- const r=await api('/api/admin/registration',{open:true});
- const d=await r.json();
-
- $('msg').textContent=d.error||'Inscrições abertas!';
- await refresh();
-};
-
-/* RESETAR */
 $('reset').onclick=async()=>{
  if(!confirm('Deseja apagar os participantes e o histórico e começar uma nova rodada?'))return;
 
@@ -513,3 +479,4 @@ $('reset').onclick=async()=>{
 </script>
 </body>
 </html>
+```
