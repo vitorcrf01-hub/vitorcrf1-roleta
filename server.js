@@ -1,3 +1,5 @@
+
+```javascript
 import express from "express";
 import dotenv from "dotenv";
 import fs from "node:fs/promises";
@@ -91,13 +93,11 @@ function publicState() {
   };
 }
 
-// Estado público.
 app.get("/api/state", (_req, res) => {
   res.set("Cache-Control", "no-store");
   res.json(publicState());
 });
 
-// Cadastro de participantes.
 app.post("/api/register", async (req, res) => {
   try {
     const nick = String(req.body?.nick || "")
@@ -130,7 +130,7 @@ app.post("/api/register", async (req, res) => {
 
     const participant = {
       id: crypto.randomUUID(),
-      nick: nick,
+      nick,
       registeredAt: new Date().toISOString()
     };
 
@@ -140,7 +140,7 @@ app.post("/api/register", async (req, res) => {
 
     return res.json({
       ok: true,
-      participant: participant
+      participant
     });
 
   } catch (error) {
@@ -152,7 +152,6 @@ app.post("/api/register", async (req, res) => {
   }
 });
 
-// Verificação de senha administrativa.
 app.post("/api/admin/check", (req, res) => {
   if (!isAdmin(req)) {
     return res.status(401).json({
@@ -165,7 +164,6 @@ app.post("/api/admin/check", (req, res) => {
   });
 });
 
-// Controle das inscrições.
 app.post(
   "/api/admin/registration",
   requireAdmin,
@@ -195,7 +193,6 @@ app.post(
   }
 );
 
-// Sorteio e eliminação.
 app.post(
   "/api/admin/eliminate",
   requireAdmin,
@@ -222,11 +219,13 @@ app.post(
 
       state.round += 1;
 
-      state.eliminated.push({
+      const eliminatedParticipant = {
         ...removed,
         round: state.round,
         eliminatedAt: new Date().toISOString()
-      });
+      };
+
+      state.eliminated.push(eliminatedParticipant);
 
       if (state.participants.length === 1) {
         state.winner = state.participants[0];
@@ -238,7 +237,9 @@ app.post(
       await saveState();
 
       return res.json({
-        eliminated: removed,
+        ok: true,
+        eliminated: eliminatedParticipant,
+        eliminatedNick: eliminatedParticipant.nick,
         ...publicState()
       });
 
@@ -252,7 +253,6 @@ app.post(
   }
 );
 
-// Reiniciar rodada.
 app.post(
   "/api/admin/reset",
   requireAdmin,
@@ -280,17 +280,14 @@ app.post(
   }
 );
 
-// Painel administrativo.
 app.get("/admin", (_req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, "admin.html"));
 });
 
-// Redireciona a antiga página pública da roleta.
 app.get("/roleta", (_req, res) => {
   res.redirect("/");
 });
 
-// Carrega os dados antes de iniciar o servidor.
 await loadState();
 
 app.listen(PORT, () => {
@@ -298,3 +295,4 @@ app.listen(PORT, () => {
     "Vitorcrf1 Roleta rodando em http://localhost:" + PORT
   );
 });
+```
