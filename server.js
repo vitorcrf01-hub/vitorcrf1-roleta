@@ -10,12 +10,14 @@ dotenv.config();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "troque-esta-senha";
 const DATA_FILE = path.join(__dirname, "data.json");
+const PUBLIC_DIR = path.join(__dirname, "public");
 
 app.use(express.json({ limit: "30kb" }));
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(PUBLIC_DIR));
 
 let state = {
   participants: [],
@@ -29,25 +31,45 @@ async function loadState() {
   try {
     const raw = await fs.readFile(DATA_FILE, "utf8");
     const parsed = JSON.parse(raw);
-    state = { ...state, ...parsed };
-  } catch {
+
+    state = {
+      participants: Array.isArray(parsed.participants) ? parsed.participants : [],
+      eliminated: Array.isArray(parsed.eliminated) ? parsed.eliminated : [],
+      winner: parsed.winner || null,
+      round: Number(parsed.round) || 0,
+      status: parsed.status || "registration"
+    };
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      console.error("Erro ao carregar data.json:", error);
+    }
+
     await saveState();
   }
 }
 
 async function saveState() {
-  await fs.writeFile(DATA_FILE, JSON.stringify(state, null, 2), "utf8");
+  await fs.writeFile(
+    DATA_FILE,
+    JSON.stringify(state, null, 2),
+    "utf8"
+  );
 }
 
 function isAdmin(req) {
   const supplied = req.headers["x-admin-password"];
 
-  if (typeof supplied !== "string") return false;
+  if (typeof supplied !== "string") {
+    return false;
+  }
 
   const a = Buffer.from(supplied);
   const b = Buffer.from(ADMIN_PASSWORD);
 
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  return (
+    a.length === b.length &&
+    crypto.timingSafeEqual(a, b)
+  );
 }
 
 function requireAdmin(req, res, next) {
@@ -70,7 +92,7 @@ function publicState() {
   };
 }
 
-// Estado público utilizado pelo cadastro e painel.
+// Estado público.
 app.get("/api/state", (_req, res) => {
   res.set("Cache-Control", "no-store");
   res.json(publicState());
@@ -78,143 +100,203 @@ app.get("/api/state", (_req, res) => {
 
 // Cadastro de participantes.
 app.post("/api/register", async (req, res) => {
-  const nick = String(req.body?.nick || "")
-    .trim()
-    .replace(/\s+/g, " ");
+  try {
+    const nick = String(req.body?.nick || "")
+      .trim()
+      .replace(/\s+/g, " ");
 
-  if (nick.length < 2 || nick.length > 24) {
-    return res.status(400).json({
-      error: "O nick precisa ter entre 2 e 24 caracteres."
+    if (nick.length < 2 || nick.length > 24) {
+      return res.status(400).json({
+        error: "O nick precisa ter entre 2 e 24 caracteres."
+      });
+    }
+
+    if (state.status !== "registration") {
+      return res.status(409).json({
+        error: "As inscrições estão encerradas no momento."
+      });
+    }
+
+    const exists = state.participants.some(
+      p =>
+        p.nick.toLocaleLowerCase("pt-BR") ===
+        nick.toLocaleLowerCase("pt-BR")
+    );
+
+    if (exists) {
+      return res.status(409).json({
+        error: "Esse nick já está cadastrado."
+      });
+    }
+
+    const participant = {
+      id: crypto.randomUUID(),
+      nick: nick,
+      registeredAt: new Date().toISOString()
+    };
+
+    state.participants.push(participant);
+
+    await saveState();
+
+    return res.json({
+      ok: true,
+      participant: participant
+    });
+
+  } catch (error) {
+    console.error("Erro no cadastro:", error);
+
+    return res.status(500).json({
+      error: "Erro interno ao realizar cadastro."
     });
   }
-
-  if (state.status !== "registration") {
-    return res.status(409).json({
-      error: "As inscrições estão encerradas no momento."
-    });
-  }
-
-  const exists = state.participants.some(
-    p => p.nick.toLocaleLowerCase("pt-BR") ===
-         nick.toLocaleLowerCase("pt-BR")
-  );
-
-  if (exists) {
-    return res.status(409).json({
-      error: "Esse nick já está cadastrado."
-    });
-  }
-
-  const participant = {
-    id: crypto.randomUUID(),
-    nick,
-    registeredAt: new Date().toISOString()
-  };
-
-  state.participants.push(participant);
-
-  await saveState();
-
-  res.json({
-    ok: true,
-    participant
-  });
 });
 
 // Verificação de senha administrativa.
 app.post("/api/admin/check", (req, res) => {
   if (!isAdmin(req)) {
-    return res.status(401).json({ ok: false });
-  }
-
-  res.json({ ok: true });
-});
-
-// Controle interno de inscrições.
-app.post("/api/admin/registration", requireAdmin, async (req, res) => {
-  const open = Boolean(req.body?.open);
-
-  if (state.winner || state.status === "finished") {
-    return res.status(409).json({
-      error: "A rodada terminou. Reinicie para abrir novas inscrições."
+    return res.status(401).json({
+      ok: false
     });
   }
 
-  state.status = open ? "registration" : "ready";
-
-  await saveState();
-
-  res.json(publicState());
-});
-
-// Sorteio e eliminação de participante.
-app.post("/api/admin/eliminate", requireAdmin, async (_req, res) => {
-  if (state.status === "registration") {
-    return res.status(409).json({
-      error: "Feche as inscrições antes de iniciar a eliminação."
-    });
-  }
-
-  if (state.winner || state.participants.length <= 1) {
-    return res.status(409).json({
-      error: "Não há participantes suficientes para outra eliminação."
-    });
-  }
-
-  const index = crypto.randomInt(0, state.participants.length);
-  const [removed] = state.participants.splice(index, 1);
-
-  state.round += 1;
-
-  state.eliminated.push({
-    ...removed,
-    round: state.round,
-    eliminatedAt: new Date().toISOString()
-  });
-
-  if (state.participants.length === 1) {
-    state.winner = state.participants[0];
-    state.status = "finished";
-  } else {
-    state.status = "ready";
-  }
-
-  await saveState();
-
-  res.json({
-    eliminated: removed,
-    ...publicState()
+  return res.json({
+    ok: true
   });
 });
+
+// Controle das inscrições.
+app.post(
+  "/api/admin/registration",
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const open = Boolean(req.body?.open);
+
+      if (state.winner || state.status === "finished") {
+        return res.status(409).json({
+          error: "A rodada terminou. Reinicie para abrir novas inscrições."
+        });
+      }
+
+      state.status = open ? "registration" : "ready";
+
+      await saveState();
+
+      return res.json(publicState());
+
+    } catch (error) {
+      console.error("Erro ao alterar inscrições:", error);
+
+      return res.status(500).json({
+        error: "Não foi possível alterar as inscrições."
+      });
+    }
+  }
+);
+
+// Sorteio e eliminação.
+app.post(
+  "/api/admin/eliminate",
+  requireAdmin,
+  async (_req, res) => {
+    try {
+      if (state.status === "registration") {
+        return res.status(409).json({
+          error: "Feche as inscrições antes de iniciar a eliminação."
+        });
+      }
+
+      if (state.winner || state.participants.length <= 1) {
+        return res.status(409).json({
+          error: "Não há participantes suficientes para outra eliminação."
+        });
+      }
+
+      const index = crypto.randomInt(
+        0,
+        state.participants.length
+      );
+
+      const removed = state.participants.splice(index, 1)[0];
+
+      state.round += 1;
+
+      state.eliminated.push({
+        ...removed,
+        round: state.round,
+        eliminatedAt: new Date().toISOString()
+      });
+
+      if (state.participants.length === 1) {
+        state.winner = state.participants[0];
+        state.status = "finished";
+      } else {
+        state.status = "ready";
+      }
+
+      await saveState();
+
+      return res.json({
+        eliminated: removed,
+        ...publicState()
+      });
+
+    } catch (error) {
+      console.error("Erro na eliminação:", error);
+
+      return res.status(500).json({
+        error: "Não foi possível realizar a eliminação."
+      });
+    }
+  }
+);
 
 // Reiniciar rodada.
-app.post("/api/admin/reset", requireAdmin, async (_req, res) => {
-  state = {
-    participants: [],
-    eliminated: [],
-    winner: null,
-    round: 0,
-    status: "registration"
-  };
+app.post(
+  "/api/admin/reset",
+  requireAdmin,
+  async (_req, res) => {
+    try {
+      state = {
+        participants: [],
+        eliminated: [],
+        winner: null,
+        round: 0,
+        status: "registration"
+      };
 
-  await saveState();
+      await saveState();
 
-  res.json(publicState());
-});
+      return res.json(publicState());
+
+    } catch (error) {
+      console.error("Erro ao resetar rodada:", error);
+
+      return res.status(500).json({
+        error: "Não foi possível resetar a rodada."
+      });
+    }
+  }
+);
 
 // Painel administrativo.
 app.get("/admin", (_req, res) => {
-  res.sendFile(path.join(__dirname, "public", "admin.html"));
+  res.sendFile(path.join(PUBLIC_DIR, "admin.html"));
 });
 
-// Qualquer tentativa de acessar a antiga roleta pública
-// será redirecionada para a página de inscrições.
+// Redireciona a antiga página pública da roleta.
 app.get("/roleta", (_req, res) => {
   res.redirect("/");
 });
 
+// Carrega os dados antes de iniciar o servidor.
 await loadState();
 
 app.listen(PORT, () => {
-  console.log("Vitorcrf1 Roleta rodando em http://localhost:" + PORT);
+  console.log(
+    "Vitorcrf1 Roleta rodando em http://localhost:" + PORT
+  );
 });
+```
