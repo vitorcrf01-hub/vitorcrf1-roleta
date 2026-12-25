@@ -117,6 +117,18 @@ button:disabled{opacity:.4;cursor:not-allowed}
  text-align:center;
  overflow-wrap:anywhere
 }
+.person-number{
+ display:block;
+ color:#f6c453;
+ font-size:12px;
+ font-weight:900;
+ margin-bottom:5px
+}
+.person-nick{
+ display:block;
+ font-weight:700;
+ color:#fff
+}
 .winner{
  text-align:center;
  color:#f6d477;
@@ -221,6 +233,8 @@ const $=id=>document.getElementById(id);
 let password='';
 let currentState=null;
 let spinning=false;
+let refreshing=false;
+let refreshTimer=null;
 
 const canvas=$('wheel');
 const ctx=canvas.getContext('2d');
@@ -276,7 +290,6 @@ function drawWheel(participants){
   const start=-Math.PI/2+i*step;
   const end=start+step;
 
-  // Desenha cada fatia da roleta.
   ctx.beginPath();
   ctx.moveTo(cx,cy);
   ctx.arc(cx,cy,radius,start,end);
@@ -284,7 +297,7 @@ function drawWheel(participants){
   ctx.fillStyle=colors[i%colors.length];
   ctx.fill();
 
-  // Linha divisória dourada entre os participantes.
+  // Linha divisória dourada.
   ctx.beginPath();
   ctx.moveTo(cx,cy);
   ctx.lineTo(
@@ -295,14 +308,14 @@ function drawWheel(participants){
   ctx.lineWidth=4;
   ctx.stroke();
 
-  // Contorno externo de cada fatia.
+  // Contorno externo.
   ctx.beginPath();
   ctx.arc(cx,cy,radius,start,end);
   ctx.strokeStyle='#f6d477';
   ctx.lineWidth=2;
   ctx.stroke();
 
-  // Nome centralizado dentro da sua fatia.
+  // Nome dentro da fatia.
   const middle=start+step/2;
 
   ctx.save();
@@ -323,7 +336,7 @@ function drawWheel(participants){
   ctx.restore();
  });
 
- // Reforça o círculo central para esconder o encontro das linhas.
+ // Centro da roleta.
  ctx.beginPath();
  ctx.arc(cx,cy,35,0,Math.PI*2);
  ctx.fillStyle='#17243a';
@@ -334,48 +347,83 @@ function drawWheel(participants){
 }
 
 async function refresh(){
- const r=await fetch('/api/state');
- const s=await r.json();
+ // Evita duas consultas simultâneas.
+ if(refreshing || spinning)return;
 
- currentState=s;
+ refreshing=true;
 
- $('status').textContent=
-  s.status==='registration'?'INSCRIÇÕES ABERTAS':
-  s.status==='finished'?'DISPUTA FINALIZADA':
-  'INSCRIÇÕES FECHADAS';
+ try{
+  const r=await fetch('/api/state',{
+   cache:'no-store'
+  });
 
- $('count').textContent=s.participants.length;
+  if(!r.ok)throw new Error('Erro ao atualizar participantes.');
 
- $('people').innerHTML=
-  s.participants.map(p=>
-   `<div class="person">${escapeHtml(p.nick)}</div>`
-  ).join('')||
-  '<p class="muted">Nenhum participante.</p>';
+  const s=await r.json();
+  currentState=s;
 
- $('out').innerHTML=
-  s.eliminated.slice().reverse().map(p=>
-   `<div class="person">Rodada ${p.round}<br>${escapeHtml(p.nick)}</div>`
-  ).join('')||
-  '<p class="muted">Nenhuma eliminação.</p>';
+  $('status').textContent=
+   s.status==='registration'?'INSCRIÇÕES ABERTAS':
+   s.status==='finished'?'DISPUTA FINALIZADA':
+   'INSCRIÇÕES FECHADAS';
 
- $('winner').classList.toggle('hidden',!s.winner);
+  $('count').textContent=s.participants.length;
 
- if(s.winner){
-  $('winnerName').textContent=s.winner.nick;
-  $('result').textContent='TEMOS UM VENCEDOR!';
- }else if(!spinning){
-  $('result').textContent=s.participants.length?
-   'Pronto para girar!':
-   'Aguardando participantes';
+  // Lista numerada de participantes.
+  $('people').innerHTML=
+   s.participants.map((p,i)=>
+    `<div class="person">
+      <span class="person-number">JOGADOR REGISTRADO ${i+1}</span>
+      <span class="person-nick">${escapeHtml(p.nick)}</span>
+    </div>`
+   ).join('')||
+   '<p class="muted">Nenhum participante.</p>';
+
+  // Histórico de eliminados.
+  $('out').innerHTML=
+   s.eliminated.slice().reverse().map(p=>
+    `<div class="person">
+      Rodada ${p.round}<br>
+      ${escapeHtml(p.nick)}
+    </div>`
+   ).join('')||
+   '<p class="muted">Nenhuma eliminação.</p>';
+
+  $('winner').classList.toggle('hidden',!s.winner);
+
+  if(s.winner){
+   $('winnerName').textContent=s.winner.nick;
+   $('result').textContent='TEMOS UM VENCEDOR!';
+  }else{
+   $('result').textContent=s.participants.length?
+    'Pronto para girar!':
+    'Aguardando participantes';
+  }
+
+  drawWheel(s.participants);
+
+  // O giro pode começar com inscrições abertas.
+  $('spin').disabled=
+   spinning ||
+   s.participants.length<=1 ||
+   !!s.winner;
+
+ }catch(error){
+  $('msg').textContent=error.message;
+ }finally{
+  refreshing=false;
  }
+}
 
- if(!spinning)drawWheel(s.participants);
+function startAutoRefresh(){
+ if(refreshTimer)clearInterval(refreshTimer);
 
- $('spin').disabled=
-  spinning ||
-  s.status==='registration' ||
-  s.participants.length<=1 ||
-  !!s.winner;
+ // Atualiza a lista e a roleta a cada 500 milissegundos.
+ refreshTimer=setInterval(()=>{
+  if(!$('dashboard').classList.contains('hidden')&&!spinning){
+   refresh();
+  }
+ },500);
 }
 
 function wait(ms){
@@ -412,7 +460,7 @@ async function spinWheel(){
    }
   }
 
-  // O servidor escolhe aleatoriamente quem será eliminado.
+  // O servidor escolhe quem será eliminado.
   const response=await api('/api/admin/eliminate');
   const data=await response.json();
 
@@ -453,11 +501,10 @@ async function spinWheel(){
   canvas.style.transition='none';
   canvas.style.transform='rotate(0deg)';
 
-  await refresh();
+  currentState=null;
 
  }catch(error){
   $('msg').textContent=error.message;
-  await refresh();
  }finally{
   spinning=false;
   await refresh();
@@ -482,6 +529,7 @@ $('loginForm').addEventListener('submit',async e=>{
   $('dashboard').classList.remove('hidden');
 
   await refresh();
+  startAutoRefresh();
 
  }catch{
   $('loginMsg').textContent='Erro ao conectar ao servidor.';
@@ -491,18 +539,34 @@ $('loginForm').addEventListener('submit',async e=>{
 $('spin').addEventListener('click',spinWheel);
 
 $('reset').onclick=async()=>{
+ if(spinning)return;
+
  if(!confirm('Deseja apagar os participantes e o histórico e começar uma nova rodada?'))return;
 
- const r=await api('/api/admin/reset');
- const d=await r.json();
+ $('reset').disabled=true;
 
- $('msg').textContent=d.error||'Nova rodada iniciada!';
- $('result').textContent='Aguardando participantes';
+ try{
+  const r=await api('/api/admin/reset');
+  const d=await r.json();
 
- canvas.style.transition='none';
- canvas.style.transform='rotate(0deg)';
+  if(!r.ok){
+   throw new Error(d.error||'Não foi possível resetar a rodada.');
+  }
 
- await refresh();
+  $('msg').textContent='Nova rodada iniciada!';
+  $('result').textContent='Aguardando participantes';
+
+  canvas.style.transition='none';
+  canvas.style.transform='rotate(0deg)';
+
+  currentState=null;
+  await refresh();
+
+ }catch(error){
+  $('msg').textContent=error.message;
+ }finally{
+  $('reset').disabled=false;
+ }
 };
 </script>
 </body>
