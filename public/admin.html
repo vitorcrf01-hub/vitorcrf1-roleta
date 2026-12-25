@@ -186,7 +186,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
    </div>
 
    <div class="count" id="count">0</div>
-   <p class="muted">PARTICIPANTES RESTANTES</p>
+   <p class="muted">PARTICIPANTES</p>
   </div>
 
   <button id="spin" style="width:100%;font-size:21px;padding:19px">
@@ -297,7 +297,6 @@ function drawWheel(participants){
   ctx.fillStyle=colors[i%colors.length];
   ctx.fill();
 
-  // Linha divisória dourada.
   ctx.beginPath();
   ctx.moveTo(cx,cy);
   ctx.lineTo(
@@ -308,14 +307,12 @@ function drawWheel(participants){
   ctx.lineWidth=4;
   ctx.stroke();
 
-  // Contorno externo.
   ctx.beginPath();
   ctx.arc(cx,cy,radius,start,end);
   ctx.strokeStyle='#f6d477';
   ctx.lineWidth=2;
   ctx.stroke();
 
-  // Nome dentro da fatia.
   const middle=start+step/2;
 
   ctx.save();
@@ -336,7 +333,6 @@ function drawWheel(participants){
   ctx.restore();
  });
 
- // Centro da roleta.
  ctx.beginPath();
  ctx.arc(cx,cy,35,0,Math.PI*2);
  ctx.fillStyle='#17243a';
@@ -347,7 +343,6 @@ function drawWheel(participants){
 }
 
 async function refresh(){
- // Evita duas consultas simultâneas.
  if(refreshing || spinning)return;
 
  refreshing=true;
@@ -365,11 +360,11 @@ async function refresh(){
   $('status').textContent=
    s.status==='registration'?'INSCRIÇÕES ABERTAS':
    s.status==='finished'?'DISPUTA FINALIZADA':
-   
+   'RODADA EM ANDAMENTO';
 
+  // Quantidade atual de participantes na roleta.
   $('count').textContent=s.participants.length;
 
-  // Lista numerada de participantes.
   $('people').innerHTML=
    s.participants.map((p,i)=>
     `<div class="person">
@@ -379,7 +374,6 @@ async function refresh(){
    ).join('')||
    '<p class="muted">Nenhum participante.</p>';
 
-  // Histórico de eliminados.
   $('out').innerHTML=
    s.eliminated.slice().reverse().map(p=>
     `<div class="person">
@@ -402,7 +396,6 @@ async function refresh(){
 
   drawWheel(s.participants);
 
-  // O giro pode começar com inscrições abertas.
   $('spin').disabled=
    spinning ||
    s.participants.length<=1 ||
@@ -418,7 +411,6 @@ async function refresh(){
 function startAutoRefresh(){
  if(refreshTimer)clearInterval(refreshTimer);
 
- // Atualiza a lista e a roleta a cada 500 milissegundos.
  refreshTimer=setInterval(()=>{
   if(!$('dashboard').classList.contains('hidden')&&!spinning){
    refresh();
@@ -446,7 +438,6 @@ async function spinWheel(){
  $('msg').textContent='Preparando o sorteio...';
 
  try{
-  // Fecha as inscrições automaticamente no primeiro giro.
   if(currentState.status==='registration'){
    const closeResponse=await api('/api/admin/registration',{open:false});
    const closeData=await closeResponse.json();
@@ -456,7 +447,6 @@ async function spinWheel(){
    }
   }
 
-  // O servidor escolhe quem será eliminado.
   const response=await api('/api/admin/eliminate');
   const data=await response.json();
 
