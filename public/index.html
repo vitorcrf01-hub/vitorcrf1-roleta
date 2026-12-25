@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vitorcrf1 — Cadastro</title><link rel="stylesheet" href="/style.css"></head>
+<body><main class="wrap"><div class="brand">VITORCRF1</div><p class="sub">CADASTRO • DESAFIO DA ROLETA</p>
+<section class="panel"><h2>Inscreva-se</h2><p class="muted">Digite seu nick para participar da brincadeira. A participação é gratuita.</p><form id="form" class="row"><input id="nick" class="input" maxlength="24" minlength="2" placeholder="Seu nick" required><button class="btn">CONFIRMAR CADASTRO</button></form><p id="msg" class="status" role="status">Aguardando cadastro.</p></section>
+<section class="panel"><div class="row"><h2>Participantes inscritos</h2><div class="status" id="count">0 participantes</div></div><div id="people" class="list"></div><p class="muted">Acompanhe a disputa na <a href="/roleta">tela da roleta</a>.</p></section></main>
+<script>
+const $=s=>document.querySelector(s);
+async function refresh(){const r=await fetch('/api/state');const s=await r.json();$('#count').textContent=s.participants.length+' participantes';$('#people').innerHTML=s.participants.map(p=>`<div class="person">${escapeHtml(p.nick)}</div>`).join('')||'<p class="muted">Nenhum participante cadastrado ainda.</p>';$('#nick').disabled=s.status!=='registration';}
+function escapeHtml(v){return v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('#form').addEventListener('submit',async e=>{e.preventDefault();const nick=$('#nick').value.trim();const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nick})});const d=await r.json();$('#msg').textContent=r.ok?'✅ Cadastro realizado com sucesso!':(d.error||'Não foi possível cadastrar.');if(r.ok){$('#nick').value='';}refresh();});
+refresh();setInterval(refresh,4000);
+</script></body></html>
