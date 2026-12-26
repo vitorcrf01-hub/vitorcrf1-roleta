@@ -194,7 +194,7 @@ app.post(
 app.post(
   "/api/admin/eliminate",
   requireAdmin,
-  async (_req, res) => {
+  async (req, res) => {
     try {
       if (state.status === "registration") {
         return res.status(409).json({
