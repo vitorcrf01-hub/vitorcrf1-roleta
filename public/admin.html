@@ -402,8 +402,7 @@ async function refresh(){
    s.status==='finished'?'DISPUTA FINALIZADA':
    'RODADA EM ANDAMENTO';
 
-  $('count').textContent=
-   s.participants.length+s.eliminated.length;
+  $('count').textContent=s.participants.length;
 
   $('people').innerHTML=
    s.participants.map((p,i)=>
