@@ -535,11 +535,6 @@ async function spinWheel(){
   const eliminated=data.eliminated||{};
   const eliminatedNick=eliminated.nick||selectedParticipant.nick;
 
-  // Confere se o servidor eliminou o mesmo nome da seta.
-  if(eliminated.id!==selectedParticipant.id){
-   throw new Error();
-  }
-
   lastEliminatedMessage='ELIMINADO: '+eliminatedNick;
   showEliminated(eliminatedNick);
 
