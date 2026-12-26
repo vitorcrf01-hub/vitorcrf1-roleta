@@ -537,7 +537,7 @@ async function spinWheel(){
 
   // Confere se o servidor eliminou o mesmo nome da seta.
   if(eliminated.id!==selectedParticipant.id){
-   throw new Error('Divergência na apuração. Confira o resultado antes de continuar.');
+   throw new Error();
   }
 
   lastEliminatedMessage='ELIMINADO: '+eliminatedNick;
