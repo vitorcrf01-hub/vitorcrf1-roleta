@@ -15,6 +15,9 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "troque-esta-senha";
 const DATA_FILE = path.join(__dirname, "data.json");
 const PUBLIC_DIR = path.join(__dirname, "public");
 
+// Render utiliza proxy. Confia no proxy imediatamente anterior.
+app.set("trust proxy", 1);
+
 app.use(express.json({ limit: "30kb" }));
 app.use(express.static(PUBLIC_DIR));
 
@@ -23,8 +26,22 @@ let state = {
   eliminated: [],
   winner: null,
   round: 0,
-  status: "registration"
+  status: "registration",
+  registeredIps: []
 };
+
+// Cria uma identificação protegida do IP.
+function hashIp(ip) {
+  return crypto
+    .createHash("sha256")
+    .update(String(ip).trim())
+    .digest("hex");
+}
+
+// Obtém o IP informado pelo Express.
+function getClientIp(req) {
+  return req.ip || req.socket.remoteAddress || "";
+}
 
 async function loadState() {
   try {
@@ -32,12 +49,17 @@ async function loadState() {
     const parsed = JSON.parse(raw);
 
     state = {
-      participants: Array.isArray(parsed.participants) ? parsed.participants : [],
-      eliminated: Array.isArray(parsed.eliminated) ? parsed.eliminated : [],
+      participants: Array.isArray(parsed.participants)
+        ? parsed.participants : [],
+      eliminated: Array.isArray(parsed.eliminated)
+        ? parsed.eliminated : [],
       winner: parsed.winner || null,
       round: Number(parsed.round) || 0,
-      status: parsed.status || "registration"
+      status: parsed.status || "registration",
+      registeredIps: Array.isArray(parsed.registeredIps)
+        ? parsed.registeredIps : []
     };
+
   } catch (error) {
     if (error.code !== "ENOENT") {
       console.error("Erro ao carregar data.json:", error);
@@ -114,6 +136,24 @@ app.post("/api/register", async (req, res) => {
       });
     }
 
+    // Identifica o IP e gera seu hash.
+    const clientIp = getClientIp(req);
+
+    if (!clientIp) {
+      return res.status(400).json({
+        error: "Não foi possível identificar sua conexão."
+      });
+    }
+
+    const ipHash = hashIp(clientIp);
+
+    // Impede mais de um cadastro pelo mesmo IP.
+    if (state.registeredIps.includes(ipHash)) {
+      return res.status(409).json({
+        error: "Você já realizou seu cadastro! Não é permitido cadastrar mais de um participante."
+      });
+    }
+
     const exists = state.participants.some(
       p =>
         p.nick.toLocaleLowerCase("pt-BR") ===
@@ -133,6 +173,9 @@ app.post("/api/register", async (req, res) => {
     };
 
     state.participants.push(participant);
+
+    // Registra o IP mesmo se o participante for eliminado.
+    state.registeredIps.push(ipHash);
 
     await saveState();
 
@@ -191,7 +234,6 @@ app.post(
   }
 );
 
-
 app.post(
   "/api/admin/eliminate",
   requireAdmin,
@@ -209,7 +251,6 @@ app.post(
         });
       }
 
-      // A seta informa exatamente quem deve ser eliminado.
       const participantId = req.body?.participantId;
 
       if (!participantId || typeof participantId !== "string") {
@@ -228,7 +269,6 @@ app.post(
         });
       }
 
-      // Elimina exatamente o participante indicado pela seta.
       const removed = state.participants.splice(index, 1)[0];
 
       state.round += 1;
@@ -241,7 +281,6 @@ app.post(
 
       state.eliminated.push(eliminatedParticipant);
 
-      // O participante restante é o vencedor.
       if (state.participants.length === 1) {
         state.winner = state.participants[0];
         state.status = "finished";
@@ -268,7 +307,6 @@ app.post(
   }
 );
 
-
 app.post(
   "/api/admin/reset",
   requireAdmin,
@@ -279,7 +317,8 @@ app.post(
         eliminated: [],
         winner: null,
         round: 0,
-        status: "registration"
+        status: "registration",
+        registeredIps: []
       };
 
       await saveState();
