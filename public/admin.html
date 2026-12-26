@@ -467,6 +467,7 @@ function wait(ms){
  return new Promise(resolve=>setTimeout(resolve,ms));
 }
 
+
 async function spinWheel(){
  if(spinning || !currentState)return;
 
@@ -484,6 +485,7 @@ async function spinWheel(){
  $('msg').textContent='Preparando o sorteio...';
 
  try{
+  // Fecha as inscrições, se ainda estiverem abertas.
   if(currentState.status==='registration'){
    const closeResponse=await api('/api/admin/registration',{open:false});
    const closeData=await closeResponse.json();
@@ -493,28 +495,18 @@ async function spinWheel(){
    }
   }
 
-  const response=await api('/api/admin/eliminate');
-  const data=await response.json();
+  // Escolhe o segmento que ficará exatamente na seta.
+  const selectedIndex=Math.floor(Math.random()*participants.length);
+  const selectedParticipant=participants[selectedIndex];
 
-  if(!response.ok){
-   throw new Error(data.error||'Não foi possível realizar o sorteio.');
+  if(!selectedParticipant || !selectedParticipant.id){
+   throw new Error('Não foi possível identificar o participante selecionado.');
   }
 
-  const eliminated=data.eliminated||{};
-  const eliminatedNick=
-   data.eliminatedNick||
-   eliminated.nick||
-   eliminated.name||
-   'PARTICIPANTE';
-
-  const index=participants.findIndex(
-   p=>p.id===eliminated.id
-  );
-
-  const selected=index>=0?index:0;
   const step=(Math.PI*2)/participants.length;
 
-  const target=2*Math.PI*7-(selected+0.5)*step;
+  // Alinha o centro do segmento escolhido com a seta superior.
+  const target=2*Math.PI*7-(selectedIndex+0.5)*step;
   const degrees=target*180/Math.PI;
 
   canvas.style.transition='none';
@@ -526,7 +518,27 @@ async function spinWheel(){
 
   canvas.style.transform=`rotate(${degrees}deg)`;
 
+  // Aguarda a roleta terminar de girar.
   await wait(5700);
+
+  // Só agora o servidor elimina o nome apontado pela seta.
+  const response=await api('/api/admin/eliminate',{
+   participantId:selectedParticipant.id
+  });
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error||'Não foi possível realizar a eliminação.');
+  }
+
+  const eliminated=data.eliminated||{};
+  const eliminatedNick=eliminated.nick||selectedParticipant.nick;
+
+  // Confere se o servidor eliminou o mesmo nome da seta.
+  if(eliminated.id!==selectedParticipant.id){
+   throw new Error('Divergência na apuração. Confira o resultado antes de continuar.');
+  }
 
   lastEliminatedMessage='ELIMINADO: '+eliminatedNick;
   showEliminated(eliminatedNick);
@@ -546,11 +558,13 @@ async function spinWheel(){
 
  }catch(error){
   $('msg').textContent=error.message;
+
  }finally{
   spinning=false;
   await refresh();
  }
 }
+
 
 $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();
