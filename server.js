@@ -191,6 +191,7 @@ app.post(
   }
 );
 
+
 app.post(
   "/api/admin/eliminate",
   requireAdmin,
@@ -208,11 +209,26 @@ app.post(
         });
       }
 
-      const index = crypto.randomInt(
-        0,
-        state.participants.length
+      // A seta informa exatamente quem deve ser eliminado.
+      const participantId = req.body?.participantId;
+
+      if (!participantId || typeof participantId !== "string") {
+        return res.status(400).json({
+          error: "ID do participante não informado."
+        });
+      }
+
+      const index = state.participants.findIndex(
+        p => p.id === participantId
       );
 
+      if (index === -1) {
+        return res.status(409).json({
+          error: "O participante apontado não está mais na rodada."
+        });
+      }
+
+      // Elimina exatamente o participante indicado pela seta.
       const removed = state.participants.splice(index, 1)[0];
 
       state.round += 1;
@@ -225,6 +241,7 @@ app.post(
 
       state.eliminated.push(eliminatedParticipant);
 
+      // O participante restante é o vencedor.
       if (state.participants.length === 1) {
         state.winner = state.participants[0];
         state.status = "finished";
@@ -250,6 +267,7 @@ app.post(
     }
   }
 );
+
 
 app.post(
   "/api/admin/reset",
