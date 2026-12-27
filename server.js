@@ -15,9 +15,6 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "troque-esta-senha";
 const DATA_FILE = path.join(__dirname, "data.json");
 const PUBLIC_DIR = path.join(__dirname, "public");
 
-// Render utiliza proxy. Confia no proxy imediatamente anterior.
-app.set("trust proxy", 1);
-
 app.use(express.json({ limit: "30kb" }));
 app.use(express.static(PUBLIC_DIR));
 
@@ -27,20 +24,15 @@ let state = {
   winner: null,
   round: 0,
   status: "registration",
-  registeredIps: []
+  registeredDevices: []
 };
 
-// Cria uma identificação protegida do IP.
-function hashIp(ip) {
+// Protege o identificador do navegador com hash.
+function hashDevice(deviceId) {
   return crypto
     .createHash("sha256")
-    .update(String(ip).trim())
+    .update(deviceId)
     .digest("hex");
-}
-
-// Obtém o IP informado pelo Express.
-function getClientIp(req) {
-  return req.ip || req.socket.remoteAddress || "";
 }
 
 async function loadState() {
@@ -56,8 +48,8 @@ async function loadState() {
       winner: parsed.winner || null,
       round: Number(parsed.round) || 0,
       status: parsed.status || "registration",
-      registeredIps: Array.isArray(parsed.registeredIps)
-        ? parsed.registeredIps : []
+      registeredDevices: Array.isArray(parsed.registeredDevices)
+        ? parsed.registeredDevices : []
     };
 
   } catch (error) {
@@ -124,9 +116,21 @@ app.post("/api/register", async (req, res) => {
       .trim()
       .replace(/\s+/g, " ");
 
+    const deviceId = req.body?.deviceId;
+
     if (nick.length < 2 || nick.length > 24) {
       return res.status(400).json({
         error: "O nick precisa ter entre 2 e 24 caracteres."
+      });
+    }
+
+    // Confere o identificador enviado pelo navegador.
+    if (
+      typeof deviceId !== "string" ||
+      !/^[0-9a-f-]{36}$/i.test(deviceId)
+    ) {
+      return res.status(400).json({
+        error: "Não foi possível identificar este navegador. Atualize a página e tente novamente."
       });
     }
 
@@ -136,21 +140,12 @@ app.post("/api/register", async (req, res) => {
       });
     }
 
-    // Identifica o IP e gera seu hash.
-    const clientIp = getClientIp(req);
+    const deviceHash = hashDevice(deviceId);
 
-    if (!clientIp) {
-      return res.status(400).json({
-        error: "Não foi possível identificar sua conexão."
-      });
-    }
-
-    const ipHash = hashIp(clientIp);
-
-    // Impede mais de um cadastro pelo mesmo IP.
-    if (state.registeredIps.includes(ipHash)) {
+    // Impede um segundo cadastro pelo mesmo navegador.
+    if (state.registeredDevices.includes(deviceHash)) {
       return res.status(409).json({
-        error: "Você já realizou seu cadastro! Não é permitido cadastrar mais de um participante."
+        error: "Este navegador já realizou um cadastro. Não é permitido cadastrar outro nick."
       });
     }
 
@@ -173,9 +168,7 @@ app.post("/api/register", async (req, res) => {
     };
 
     state.participants.push(participant);
-
-    // Registra o IP mesmo se o participante for eliminado.
-    state.registeredIps.push(ipHash);
+    state.registeredDevices.push(deviceHash);
 
     await saveState();
 
@@ -318,7 +311,7 @@ app.post(
         winner: null,
         round: 0,
         status: "registration",
-        registeredIps: []
+        registeredDevices: []
       };
 
       await saveState();
