@@ -1,5 +1,3 @@
-
-```html
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -47,112 +45,66 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .hidden{display:none!important}
 
 .wheel-box{
- display:flex;
- flex-direction:column;
- align-items:center;
- justify-content:center;
- padding:12px 0 20px
+ display:flex;flex-direction:column;align-items:center;
+ justify-content:center;padding:12px 0 20px
 }
 .pointer{
- color:#f6c453;
- font-size:42px;
- line-height:1;
- position:relative;
- z-index:2;
- margin-bottom:-8px;
+ color:#f6c453;font-size:42px;line-height:1;
+ position:relative;z-index:2;margin-bottom:-8px;
  text-shadow:0 2px 10px #000
 }
 .wheel-frame{
- width:min(440px,85vw);
- aspect-ratio:1;
- border-radius:50%;
- padding:9px;
- background:linear-gradient(135deg,#ffe69a,#a66d1c,#f6d477);
+ width:min(440px,85vw);aspect-ratio:1;border-radius:50%;
+ padding:9px;background:linear-gradient(135deg,#ffe69a,#a66d1c,#f6d477);
  box-shadow:0 0 0 5px #111c30,0 0 35px #e3b54b55;
  position:relative
 }
 #wheel{
- width:100%;
- height:100%;
- display:block;
- border-radius:50%;
- border:4px solid #101b2c;
- transform:rotate(0deg);
+ width:100%;height:100%;display:block;border-radius:50%;
+ border:4px solid #101b2c;transform:rotate(0deg);
 }
 .wheel-center{
- position:absolute;
- width:66px;height:66px;
- border-radius:50%;
+ position:absolute;width:66px;height:66px;border-radius:50%;
  background:radial-gradient(circle,#f8dc8a,#a66e20);
- border:5px solid #17243a;
- left:50%;top:50%;
- transform:translate(-50%,-50%);
- display:grid;place-items:center;
- color:#172033;font-size:24px;font-weight:1000;
- z-index:2
+ border:5px solid #17243a;left:50%;top:50%;
+ transform:translate(-50%,-50%);display:grid;place-items:center;
+ color:#172033;font-size:24px;font-weight:1000;z-index:2
 }
 .result{
- text-align:center;
- color:#f6d477;
- font-size:clamp(20px,4vw,29px);
- font-weight:900;
- min-height:40px;
- margin:18px 0 8px;
- overflow-wrap:anywhere
+ text-align:center;color:#f6d477;
+ font-size:clamp(20px,4vw,29px);font-weight:900;
+ min-height:40px;margin:18px 0 8px;overflow-wrap:anywhere
 }
-.count{
- text-align:center;
- font-size:35px;
- color:#fff;
- font-weight:900
-}
+.count{text-align:center;font-size:35px;color:#fff;font-weight:900}
 .result-winner{
- color:#f6d477;
- font-size:clamp(21px,4vw,30px);
- line-height:1.35;
- text-shadow:0 0 15px #e3b54b55
+ color:#f6d477;font-size:clamp(21px,4vw,30px);
+ line-height:1.35;text-shadow:0 0 15px #e3b54b55
 }
 .winner-nick{
- display:block;
- color:#fff;
- font-size:clamp(23px,5vw,34px);
- margin-top:5px;
- overflow-wrap:anywhere
+ display:block;color:#fff;font-size:clamp(23px,5vw,34px);
+ margin-top:5px;overflow-wrap:anywhere
 }
 .list{
- display:grid;
- grid-template-columns:repeat(auto-fill,minmax(145px,1fr));
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));
  gap:9px
 }
 .person{
- background:#1b2b45;
- border:1px solid #344c6d;
- padding:11px;
- border-radius:9px;
- text-align:center;
- overflow-wrap:anywhere
+ background:#1b2b45;border:1px solid #344c6d;
+ padding:11px;border-radius:9px;text-align:center;overflow-wrap:anywhere
 }
 .person-number{
- display:block;
- color:#f6c453;
- font-size:12px;
- font-weight:900;
- margin-bottom:5px
+ display:block;color:#f6c453;font-size:12px;
+ font-weight:900;margin-bottom:5px
 }
-.person-nick{
- display:block;
- font-weight:700;
- color:#fff
+.person-nick{display:block;font-weight:700;color:#fff}
+.remove-person{
+ width:100%;margin-top:10px;padding:8px 10px;
+ background:#913746;color:#fff;font-size:12px;border-radius:7px
 }
 .winner{
- text-align:center;
- color:#f6d477;
- font-size:30px;
- font-weight:1000;
- padding:20px;
- border:1px solid #b88b38;
- border-radius:13px;
- background:#172a37
+ text-align:center;color:#f6d477;font-size:30px;
+ font-weight:1000;padding:20px;border:1px solid #b88b38;
+ border-radius:13px;background:#172a37
 }
 @media(max-width:600px){
  .brand{font-size:29px}
@@ -165,15 +117,13 @@ button:disabled{opacity:.4;cursor:not-allowed}
 
 <body>
 <main class="wrap">
-
 <div class="brand">VITORCRF1</div>
 <p class="sub">PAINEL ADMINISTRATIVO • ROLETA</p>
 
 <section class="panel" id="login">
  <h2>Acesso administrativo</h2>
  <form id="loginForm">
-  <input id="password" type="password"
-   placeholder="Senha administrativa" required>
+  <input id="password" type="password" placeholder="Senha administrativa" required>
   <br><br>
   <button type="submit">ENTRAR NO PAINEL</button>
  </form>
@@ -181,7 +131,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
 </section>
 
 <div id="dashboard" class="hidden">
-
  <section class="panel">
   <div class="row">
    <h2>Controle da roleta</h2>
@@ -190,16 +139,11 @@ button:disabled{opacity:.4;cursor:not-allowed}
 
   <div class="wheel-box">
    <div class="pointer">▼</div>
-
    <div class="wheel-frame">
     <canvas id="wheel" width="600" height="600"></canvas>
     <div class="wheel-center">V</div>
    </div>
-
-   <div class="result" id="result">
-    Aguardando participantes
-   </div>
-
+   <div class="result" id="result">Aguardando participantes</div>
    <div id="countArea">
     <div class="count" id="count">0</div>
     <p class="muted">PARTICIPANTES</p>
@@ -209,17 +153,12 @@ button:disabled{opacity:.4;cursor:not-allowed}
   <button id="spin" style="width:100%;font-size:21px;padding:19px">
    🎡 GIRAR ROLETA
   </button>
-
-  <p class="status" id="msg">
-   Pronto para começar.
-  </p>
+  <p class="status" id="msg">Pronto para começar.</p>
  </section>
 
  <section class="panel">
   <h2>Controle</h2>
-  <button class="danger" id="reset" style="width:100%">
-   RESETAR RODADA
-  </button>
+  <button class="danger" id="reset" style="width:100%">RESETAR RODADA</button>
  </section>
 
  <div class="row" style="align-items:stretch">
@@ -227,7 +166,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
    <h2>Participantes restantes</h2>
    <div id="people" class="list"></div>
   </section>
-
   <section class="panel" style="min-width:250px">
    <h2>Histórico de eliminados</h2>
    <div id="out" class="list"></div>
@@ -240,7 +178,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
    <div id="winnerName"></div>
   </div>
  </section>
-
 </div>
 </main>
 
@@ -250,6 +187,7 @@ const $=id=>document.getElementById(id);
 let password='';
 let currentState=null;
 let spinning=false;
+let removing=false;
 let refreshing=false;
 let refreshTimer=null;
 let lastEliminatedMessage='';
@@ -259,118 +197,67 @@ const ctx=canvas.getContext('2d');
 
 function escapeHtml(v){
  return String(v).replace(/[&<>"']/g,c=>({
-  '&':'&amp;','<':'&lt;','>':'&gt;',
-  '"':'&quot;',"'":'&#39;'
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
  }[c]));
 }
 
 async function api(url,body={}){
  return fetch(url,{
   method:'POST',
-  headers:{
-   'Content-Type':'application/json',
-   'x-admin-password':password
-  },
+  headers:{'Content-Type':'application/json','x-admin-password':password},
   body:JSON.stringify(body)
  });
 }
 
 function drawWheel(participants){
- const w=canvas.width;
- const h=canvas.height;
- const cx=w/2;
- const cy=h/2;
- const radius=292;
-
+ const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2,radius=292;
  ctx.clearRect(0,0,w,h);
 
  if(!participants.length){
-  ctx.beginPath();
-  ctx.arc(cx,cy,radius,0,Math.PI*2);
-  ctx.fillStyle='#263a59';
-  ctx.fill();
-
-  ctx.fillStyle='#fff';
-  ctx.font='bold 28px Arial';
-  ctx.textAlign='center';
-  ctx.fillText('SEM PARTICIPANTES',cx,cy);
+  ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);
+  ctx.fillStyle='#263a59';ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 28px Arial';
+  ctx.textAlign='center';ctx.fillText('SEM PARTICIPANTES',cx,cy);
   return;
  }
 
- const colors=[
-  '#173b65','#a87525','#24527d','#c28a32',
-  '#1d3454','#9d6c26','#315d83','#b98737'
- ];
-
+ const colors=['#173b65','#a87525','#24527d','#c28a32','#1d3454','#9d6c26','#315d83','#b98737'];
  const step=(Math.PI*2)/participants.length;
 
  participants.forEach((p,i)=>{
-  const start=-Math.PI/2+i*step;
-  const end=start+step;
+  const start=-Math.PI/2+i*step,end=start+step;
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,radius,start,end);ctx.closePath();
+  ctx.fillStyle=colors[i%colors.length];ctx.fill();
 
-  ctx.beginPath();
-  ctx.moveTo(cx,cy);
-  ctx.arc(cx,cy,radius,start,end);
-  ctx.closePath();
-  ctx.fillStyle=colors[i%colors.length];
-  ctx.fill();
+  ctx.beginPath();ctx.moveTo(cx,cy);
+  ctx.lineTo(cx+Math.cos(start)*radius,cy+Math.sin(start)*radius);
+  ctx.strokeStyle='#ffe69a';ctx.lineWidth=4;ctx.stroke();
 
-  ctx.beginPath();
-  ctx.moveTo(cx,cy);
-  ctx.lineTo(
-   cx+Math.cos(start)*radius,
-   cy+Math.sin(start)*radius
-  );
-  ctx.strokeStyle='#ffe69a';
-  ctx.lineWidth=4;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(cx,cy,radius,start,end);
-  ctx.strokeStyle='#f6d477';
-  ctx.lineWidth=2;
-  ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,radius,start,end);
+  ctx.strokeStyle='#f6d477';ctx.lineWidth=2;ctx.stroke();
 
   const middle=start+step/2;
-
-  ctx.save();
-  ctx.translate(cx,cy);
-  ctx.rotate(middle);
-
-  ctx.textAlign='right';
-  ctx.textBaseline='middle';
-  ctx.fillStyle='#fff';
-  ctx.shadowColor='#000';
-  ctx.shadowBlur=4;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(middle);
+  ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle='#fff';
+  ctx.shadowColor='#000';ctx.shadowBlur=4;
   ctx.font='bold '+Math.max(12,Math.min(22,260/participants.length))+'px Arial';
-
   let name=p.nick;
   if(name.length>15)name=name.substring(0,13)+'..';
-
   ctx.fillText(name,radius-24,0);
   ctx.restore();
  });
 
- ctx.beginPath();
- ctx.arc(cx,cy,35,0,Math.PI*2);
- ctx.fillStyle='#17243a';
- ctx.fill();
- ctx.lineWidth=3;
- ctx.strokeStyle='#f6d477';
- ctx.stroke();
+ ctx.beginPath();ctx.arc(cx,cy,35,0,Math.PI*2);
+ ctx.fillStyle='#17243a';ctx.fill();ctx.lineWidth=3;
+ ctx.strokeStyle='#f6d477';ctx.stroke();
 }
 
 function showWinner(winner){
  if(!winner)return;
-
  const nick=winner.nick||winner.name||'VENCEDOR';
-
  $('countArea').classList.add('hidden');
  $('result').classList.add('result-winner');
- $('result').innerHTML=
-  '🏆 TEMOS UM VENCEDOR!<span class="winner-nick">'+
-  escapeHtml(nick)+'</span>';
-
+ $('result').innerHTML='🏆 TEMOS UM VENCEDOR!<span class="winner-nick">'+escapeHtml(nick)+'</span>';
  $('winner').classList.remove('hidden');
  $('winnerName').textContent=nick;
  $('spin').disabled=true;
@@ -383,44 +270,32 @@ function showEliminated(nick){
 }
 
 async function refresh(){
- if(refreshing || spinning)return;
-
+ if(refreshing||spinning||removing)return;
  refreshing=true;
 
  try{
-  const r=await fetch('/api/state',{
-   cache:'no-store'
-  });
-
+  const r=await fetch('/api/state',{cache:'no-store'});
   if(!r.ok)throw new Error('Erro ao atualizar participantes.');
-
   const s=await r.json();
   currentState=s;
 
   $('status').textContent=
    s.status==='registration'?'INSCRIÇÕES ABERTAS':
-   s.status==='finished'?'DISPUTA FINALIZADA':
-   'RODADA EM ANDAMENTO';
+   s.status==='finished'?'DISPUTA FINALIZADA':'RODADA EM ANDAMENTO';
 
   $('count').textContent=s.participants.length;
 
-  $('people').innerHTML=
-   s.participants.map((p,i)=>
-    `<div class="person">
-      <span class="person-number">JOGADOR ${i+1}</span>
-      <span class="person-nick">${escapeHtml(p.nick)}</span>
+  $('people').innerHTML=s.participants.map((p,i)=>
+   `<div class="person">
+     <span class="person-number">JOGADOR ${i+1}</span>
+     <span class="person-nick">${escapeHtml(p.nick)}</span>
+     <button class="remove-person" data-remove-id="${escapeHtml(p.id)}" data-remove-nick="${escapeHtml(p.nick)}">🗑️ REMOVER</button>
     </div>`
-   ).join('')||
-   '<p class="muted">Nenhum participante restante.</p>';
+  ).join('')||'<p class="muted">Nenhum participante restante.</p>';
 
-  $('out').innerHTML=
-   s.eliminated.slice().reverse().map(p=>
-    `<div class="person">
-      Rodada ${p.round}<br>
-      ${escapeHtml(p.nick)}
-    </div>`
-   ).join('')||
-   '<p class="muted">Nenhuma eliminação.</p>';
+  $('out').innerHTML=s.eliminated.slice().reverse().map(p=>
+   `<div class="person">Rodada ${p.round}<br>${escapeHtml(p.nick)}</div>`
+  ).join('')||'<p class="muted">Nenhuma eliminação.</p>';
 
   if(s.winner){
    showWinner(s.winner);
@@ -428,23 +303,15 @@ async function refresh(){
    $('winner').classList.add('hidden');
    $('countArea').classList.remove('hidden');
    $('result').classList.remove('result-winner');
-
    if(lastEliminatedMessage){
     $('result').textContent=lastEliminatedMessage;
    }else{
-    $('result').textContent=s.participants.length?
-     'Pronto para girar!':
-     'Aguardando participantes';
+    $('result').textContent=s.participants.length?'Pronto para girar!':'Aguardando participantes';
    }
   }
 
   drawWheel(s.participants);
-
-  $('spin').disabled=
-   spinning ||
-   s.participants.length<=1 ||
-   !!s.winner;
-
+  $('spin').disabled=spinning||s.participants.length<=1||!!s.winner;
  }catch(error){
   $('msg').textContent=error.message;
  }finally{
@@ -454,22 +321,45 @@ async function refresh(){
 
 function startAutoRefresh(){
  if(refreshTimer)clearInterval(refreshTimer);
-
  refreshTimer=setInterval(()=>{
-  if(!$('dashboard').classList.contains('hidden')&&!spinning){
-   refresh();
-  }
+  if(!$('dashboard').classList.contains('hidden')&&!spinning&&!removing)refresh();
  },500);
 }
 
-function wait(ms){
- return new Promise(resolve=>setTimeout(resolve,ms));
+function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+
+async function removeParticipant(id,nick){
+ if(spinning||removing)return;
+ if(!confirm(`Tem certeza que deseja remover "${nick}" da lista? Essa remoção não aparecerá no histórico de eliminados.`))return;
+
+ removing=true;
+ $('msg').textContent='Removendo participante...';
+
+ try{
+  const response=await api('/api/admin/remove',{participantId:id});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Não foi possível remover o participante.');
+
+  lastEliminatedMessage='';
+  $('msg').textContent=`${nick} foi removido da lista.`;
+  currentState=null;
+  await refresh();
+ }catch(error){
+  $('msg').textContent=error.message;
+ }finally{
+  removing=false;
+  await refresh();
+ }
 }
 
+$('people').addEventListener('click',event=>{
+ const button=event.target.closest('[data-remove-id]');
+ if(!button)return;
+ removeParticipant(button.dataset.removeId,button.dataset.removeNick);
+});
 
 async function spinWheel(){
- if(spinning || !currentState)return;
-
+ if(spinning||removing||!currentState)return;
  const participants=[...currentState.participants];
 
  if(participants.length<=1){
@@ -484,102 +374,70 @@ async function spinWheel(){
  $('msg').textContent='Preparando o sorteio...';
 
  try{
-  // Fecha as inscrições, se ainda estiverem abertas.
   if(currentState.status==='registration'){
    const closeResponse=await api('/api/admin/registration',{open:false});
    const closeData=await closeResponse.json();
-
-   if(!closeResponse.ok){
-    throw new Error(closeData.error||'Não foi possível fechar as inscrições.');
-   }
+   if(!closeResponse.ok)throw new Error(closeData.error||'Não foi possível fechar as inscrições.');
   }
 
-  // Escolhe o segmento que ficará exatamente na seta.
   const selectedIndex=Math.floor(Math.random()*participants.length);
   const selectedParticipant=participants[selectedIndex];
 
-  if(!selectedParticipant || !selectedParticipant.id){
+  if(!selectedParticipant||!selectedParticipant.id){
    throw new Error('Não foi possível identificar o participante selecionado.');
   }
 
   const step=(Math.PI*2)/participants.length;
-
-  // Alinha o centro do segmento escolhido com a seta superior.
   const target=2*Math.PI*7-(selectedIndex+0.5)*step;
   const degrees=target*180/Math.PI;
 
   canvas.style.transition='none';
   canvas.style.transform='rotate(0deg)';
   void canvas.offsetWidth;
-
-  canvas.style.transition=
-   'transform 5.5s cubic-bezier(.12,.75,.12,1)';
-
+  canvas.style.transition='transform 5.5s cubic-bezier(.12,.75,.12,1)';
   canvas.style.transform=`rotate(${degrees}deg)`;
 
-  // Aguarda a roleta terminar de girar.
   await wait(5700);
 
-  // Só agora o servidor elimina o nome apontado pela seta.
-  const response=await api('/api/admin/eliminate',{
-   participantId:selectedParticipant.id
-  });
-
+  const response=await api('/api/admin/eliminate',{participantId:selectedParticipant.id});
   const data=await response.json();
-
-  if(!response.ok){
-   throw new Error(data.error||'Não foi possível realizar a eliminação.');
-  }
+  if(!response.ok)throw new Error(data.error||'Não foi possível realizar a eliminação.');
 
   const eliminated=data.eliminated||{};
   const eliminatedNick=eliminated.nick||selectedParticipant.nick;
-
   lastEliminatedMessage='ELIMINADO: '+eliminatedNick;
   showEliminated(eliminatedNick);
-
   $('msg').textContent='Rodada '+data.round+' concluída.';
 
-  if(data.winner){
-   showWinner(data.winner);
-  }
+  if(data.winner)showWinner(data.winner);
 
   await wait(1800);
-
   canvas.style.transition='none';
   canvas.style.transform='rotate(0deg)';
-
   currentState=null;
-
  }catch(error){
   $('msg').textContent=error.message;
-
  }finally{
   spinning=false;
   await refresh();
  }
 }
 
-
 $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();
-
  password=$('password').value;
  $('loginMsg').textContent='Verificando senha...';
 
  try{
   const r=await api('/api/admin/check');
-
   if(!r.ok){
    $('loginMsg').textContent='Senha incorreta.';
    return;
   }
-
   $('login').classList.add('hidden');
   $('dashboard').classList.remove('hidden');
-
   await refresh();
   startAutoRefresh();
-
  }catch{
   $('loginMsg').textContent='Erro ao conectar ao servidor.';
  }
@@ -588,19 +446,14 @@ $('loginForm').addEventListener('submit',async e=>{
 $('spin').addEventListener('click',spinWheel);
 
 $('reset').onclick=async()=>{
- if(spinning)return;
-
+ if(spinning||removing)return;
  if(!confirm('Deseja apagar os participantes e o histórico e começar uma nova rodada?'))return;
 
  $('reset').disabled=true;
-
  try{
   const r=await api('/api/admin/reset');
   const d=await r.json();
-
-  if(!r.ok){
-   throw new Error(d.error||'Não foi possível resetar a rodada.');
-  }
+  if(!r.ok)throw new Error(d.error||'Não foi possível resetar a rodada.');
 
   lastEliminatedMessage='';
   $('msg').textContent='Nova rodada iniciada!';
@@ -608,13 +461,10 @@ $('reset').onclick=async()=>{
   $('result').textContent='Aguardando participantes';
   $('countArea').classList.remove('hidden');
   $('winner').classList.add('hidden');
-
   canvas.style.transition='none';
   canvas.style.transform='rotate(0deg)';
-
   currentState=null;
   await refresh();
-
  }catch(error){
   $('msg').textContent=error.message;
  }finally{
@@ -624,4 +474,3 @@ $('reset').onclick=async()=>{
 </script>
 </body>
 </html>
-```
